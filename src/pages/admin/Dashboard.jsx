@@ -109,11 +109,10 @@ const Dashboard = () => {
   const fetchData = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
       setRefreshing(true);
+      await refreshAdminData();
     } else {
       setLoadingProducts(true);
     }
-    // Always sync latest orders when Dashboard mounts or refreshes
-    refreshAdminData();
     
     try {
       const { data: productsData } = await supabase.from('products').select('id, name, images, stock_quantity');
@@ -126,7 +125,12 @@ const Dashboard = () => {
     }
   }, [refreshAdminData]);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  // Initial load on mount + silent background order sync (only once on mount)
+  useEffect(() => {
+    fetchData(false);
+    refreshAdminData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   
   const loading = adminLoading || loadingProducts;
 

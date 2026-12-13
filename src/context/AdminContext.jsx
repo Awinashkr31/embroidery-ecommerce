@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect, useContext, useCallback } from 'react';
+import React, { createContext, useState, useEffect, useContext, useCallback, useMemo, useRef } from 'react';
 import { supabase } from '../config/supabase';
 import { useAuth } from './AuthContext';
 
@@ -15,12 +15,15 @@ export const AdminProvider = ({ children }) => {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [totalRevenue, setTotalRevenue] = useState(0);
+    const isFetchingRef = useRef(false);
+    const adminUserId = adminUser?.id || null;
     
     // We only want to fetch this data if the user is an admin
     // Currently relying on the route protection, but checking currentUser is a good fallback
     
     const fetchAdminData = useCallback(async (isRefresh = false) => {
-        if (!adminUser) return; // Prevent fetching if logged out
+        if (!adminUserId || isFetchingRef.current) return; // Prevent concurrent fetches or fetching if logged out
+        isFetchingRef.current = true;
         
         if (isRefresh) {
             setRefreshing(true);
@@ -93,15 +96,16 @@ export const AdminProvider = ({ children }) => {
         } catch (error) {
             console.error('Error fetching admin data:', error);
         } finally {
+            isFetchingRef.current = false;
             setLoading(false);
             setRefreshing(false);
         }
-    }, [adminUser]); // Depend on adminUser so identity changes re-fetch if needed
+    }, [adminUserId]); // Depend on stable user ID only
 
     useEffect(() => {
-        if (!adminUser) return;
+        if (!adminUserId) return;
 
-        fetchAdminData();
+        fetchAdminData(false);
 
         // Real-time subscription so new incoming orders appear immediately on Dashboard & Orders
         const channel = supabase
@@ -127,20 +131,22 @@ export const AdminProvider = ({ children }) => {
             supabase.removeChannel(channel);
             document.removeEventListener('visibilitychange', handleVisibility);
         };
-    }, [adminUser, fetchAdminData]);
+    }, [adminUserId, fetchAdminData]);
 
-    const value = {
+    const refreshData = useCallback(() => fetchAdminData(true), [fetchAdminData]);
+
+    const value = useMemo(() => ({
         orders,
         users,
         loading,
         refreshing,
-        refreshData: () => fetchAdminData(true),
+        refreshData,
         
         // Helper methods for easy access across admin pages
         getRecentOrders: (limit = 10) => orders.slice(0, limit),
         getPendingOrdersCount: () => orders.filter(o => o.status === 'pending').length,
         getTotalRevenue: () => totalRevenue
-    };
+    }), [orders, users, loading, refreshing, refreshData, totalRevenue]);
 
     return (
         <AdminContext.Provider value={value}>
