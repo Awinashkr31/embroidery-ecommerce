@@ -18,6 +18,10 @@ import { supabase } from '../config/supabase';
  * @param {string} [params.url] - The page URL where the error occurred
  * @param {Object} [params.extraContext] - Any additional context data
  */
+const MAX_LOGS_PER_SESSION = 5;
+const loggedMessages = new Set();
+let sessionLogCount = 0;
+
 export async function logCrash({
     errorMessage,
     errorStack = '',
@@ -31,6 +35,22 @@ export async function logCrash({
         if (import.meta.env.DEV && !extraContext?.test) {
             console.warn('[CrashLogger] Skipping crash log in dev mode:', errorMessage);
             return;
+        }
+
+        const normalizedMsg = String(errorMessage || 'Unknown error').slice(0, 300);
+
+        // Ignore known benign browser/WebView noise even if called directly
+        if (!extraContext?.test && isBenignBrowserNoise(normalizedMsg)) {
+            return;
+        }
+
+        // Deduplicate & rate-limit per page session so looping browser errors never flood email alerts
+        if (!extraContext?.test) {
+            if (loggedMessages.has(normalizedMsg) || sessionLogCount >= MAX_LOGS_PER_SESSION) {
+                return;
+            }
+            loggedMessages.add(normalizedMsg);
+            sessionLogCount += 1;
         }
 
         await supabase.from('crash_logs').insert({
