@@ -109,10 +109,11 @@ const Dashboard = () => {
   const fetchData = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
       setRefreshing(true);
-      await refreshAdminData(); // Tell the provider to re-fetch global data
     } else {
       setLoadingProducts(true);
     }
+    // Always sync latest orders when Dashboard mounts or refreshes
+    refreshAdminData();
     
     try {
       const { data: productsData } = await supabase.from('products').select('id, name, images, stock_quantity');

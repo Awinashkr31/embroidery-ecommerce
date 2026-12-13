@@ -572,32 +572,37 @@ export const CartProvider = ({ children }) => {
     // Basic validation
     if (!Array.isArray(cart) || cart.length === 0) throw new Error("Cart is empty");
 
-    const codCharge = userDetails.codCharge || 0;
+    const codCharge = Number(userDetails.codCharge) || 0;
     const finalTotal = userDetails.paymentMethod === 'cod' ? (cartTotal + codCharge) : cartTotal;
+    const rawUserId = userDetails.userId || null;
+    const isUuid = typeof rawUserId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawUserId);
 
-    const newOrder = {
-      id: crypto.randomUUID(), // Explicitly generate ID since Supabase schema lacks default value
-      customer_name: `${userDetails.firstName} ${userDetails.lastName}`,
-      customer_email: userDetails.email,
-      customer_phone: userDetails.phone,
-      shipping_address: {
-        address: userDetails.address,
-        city: userDetails.city,
-        state: userDetails.state,
-        zipCode: userDetails.zipCode
-      },
-      items: isGiftWrapped ? [
-        ...cart,
-        {
-          id: 'gift-packaging',
-          name: 'Premium Gift Packaging',
-          price: giftWrapTotal,
-          quantity: 1,
-          isVirtual: true,
-          giftNote: giftNote,
-          image: 'https://cdn-icons-png.flaticon.com/512/3037/3037150.png'
-        }
-      ] : cart,
+    const orderItems = isGiftWrapped ? [
+      ...cart,
+      {
+        id: 'gift-packaging',
+        name: 'Premium Gift Packaging',
+        price: giftWrapTotal,
+        quantity: 1,
+        isVirtual: true,
+        giftNote: giftNote,
+        image: 'https://cdn-icons-png.flaticon.com/512/3037/3037150.png'
+      }
+    ] : cart;
+
+    const shippingAddress = {
+      address: userDetails.address,
+      city: userDetails.city,
+      state: userDetails.state,
+      zipCode: userDetails.zipCode
+    };
+
+    const orderPayload = {
+      customer_name: `${userDetails.firstName || ''} ${userDetails.lastName || ''}`.trim() || 'Customer',
+      customer_email: userDetails.email || '',
+      customer_phone: userDetails.phone || '',
+      shipping_address: shippingAddress,
+      items: orderItems,
       subtotal: subtotal,
       shipping_cost: shippingCharge,
       cod_charge: codCharge,
@@ -607,27 +612,41 @@ export const CartProvider = ({ children }) => {
       payment_method: userDetails.paymentMethod,
       payment_status: paymentOverrides.status || 'pending',
       payment_id: paymentOverrides.paymentId || null,
-      // Store user identity for RLS and order history lookup
-      user_id: userDetails.userId || null,
+      coupon_code: appliedCoupon?.code || null,
+      user_id: isUuid ? rawUserId : null,
+      firebase_uid: !isUuid ? rawUserId : null
     };
 
     try {
-      const { data, error } = await supabase
-        .from('orders')
-        .insert(newOrder)
-        .select()
-        .single();
-        
-      if (error) throw error;
-      
-      const createdOrder = data;
+      // 1. Primary path: SECURITY DEFINER RPC (works reliably for Guest & Firebase users and generates 5-digit ID)
+      const { data: rpcOrder, error: rpcError } = await supabase.rpc('place_order', {
+        order_data: orderPayload
+      });
 
-      if (!createdOrder || !createdOrder.id) {
-          throw new Error("Order creation failed: No ID returned");
+      if (!rpcError && rpcOrder?.id) {
+        clearCart();
+        return rpcOrder.id;
       }
-      
+
+      if (rpcError) {
+        console.warn('place_order RPC failed, falling back to direct table insert:', rpcError.message);
+      }
+
+      // 2. Fallback path: Direct insert with generated 5-digit/UUID ID (omitting firebase_uid if column not yet migrated)
+      const fallbackId = String(Math.floor(10000 + Math.random() * 90000));
+      const { firebase_uid: _omitFbUid, ...directOrder } = {
+        ...orderPayload,
+        id: fallbackId
+      };
+
+      const { error: insertError } = await supabase
+        .from('orders')
+        .insert(directOrder);
+
+      if (insertError) throw insertError;
+
       clearCart();
-      return createdOrder.id; // Return just the ID as the component expects
+      return fallbackId;
     } catch (error) {
       console.error('Error placing order:', error);
       throw error;

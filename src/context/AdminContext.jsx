@@ -99,9 +99,34 @@ export const AdminProvider = ({ children }) => {
     }, [adminUser]); // Depend on adminUser so identity changes re-fetch if needed
 
     useEffect(() => {
-        if (adminUser) {
-            fetchAdminData();
-        }
+        if (!adminUser) return;
+
+        fetchAdminData();
+
+        // Real-time subscription so new incoming orders appear immediately on Dashboard & Orders
+        const channel = supabase
+            .channel('admin-orders-realtime')
+            .on(
+                'postgres_changes',
+                { event: '*', schema: 'public', table: 'orders' },
+                () => {
+                    fetchAdminData(true);
+                }
+            )
+            .subscribe();
+
+        // Also refresh quietly when admin tab regains focus
+        const handleVisibility = () => {
+            if (document.visibilityState === 'visible') {
+                fetchAdminData(true);
+            }
+        };
+        document.addEventListener('visibilitychange', handleVisibility);
+
+        return () => {
+            supabase.removeChannel(channel);
+            document.removeEventListener('visibilitychange', handleVisibility);
+        };
     }, [adminUser, fetchAdminData]);
 
     const value = {

@@ -64,11 +64,25 @@ const Profile = () => {
     useEffect(() => {
         const fetchOrders = async () => {
             try {
-                // Single query fetching by user_id OR email
+                const uid = currentUser.uid || currentUser.id || '';
+                const email = currentUser.email || '';
+
+                // Primary: Scoped RPC for Firebase/email lookup
+                const { data: rpcData, error: rpcError } = await supabase.rpc('get_customer_orders', {
+                    p_email: email,
+                    p_firebase_uid: uid
+                });
+
+                if (!rpcError && Array.isArray(rpcData)) {
+                    setOrders(rpcData);
+                    return;
+                }
+
+                // Fallback: Direct table query
                 const { data, error } = await supabase
                     .from('orders')
                     .select('id, created_at, status, total, items, payment_method')
-                    .or(`user_id.eq.${currentUser.uid || currentUser.id},customer_email.eq.${currentUser.email}`)
+                    .or(`user_id.eq.${uid},customer_email.eq.${email}`)
                     .order('created_at', { ascending: false });
 
                 if (error) throw error;

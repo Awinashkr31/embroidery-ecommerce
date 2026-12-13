@@ -75,14 +75,23 @@ const OrderDetails = () => {
     useEffect(() => {
         const fetchOrderDetails = async () => {
             try {
-                // 1. Fetch Order Basic Details
-                const { data: orderData, error: orderError } = await supabase
-                    .from('orders')
-                    .select('id, created_at, status, total, subtotal, discount, shipping_cost, payment_method, payment_status, customer_email, shipping_address, items')
-                    .eq('id', id)
-                    .single();
+                // 1. Fetch Order Basic Details (use scoped RPC first for Guest/Firebase compatibility)
+                let orderData = null;
+                const { data: rpcOrder, error: rpcOrderError } = await supabase
+                    .rpc('get_order_public', { p_order_id: String(id) });
 
-                if (orderError) throw orderError;
+                if (!rpcOrderError && rpcOrder) {
+                    orderData = rpcOrder;
+                } else {
+                    const { data: directOrder, error: orderError } = await supabase
+                        .from('orders')
+                        .select('id, created_at, status, total, subtotal, discount, shipping_cost, payment_method, payment_status, customer_email, shipping_address, items')
+                        .eq('id', id)
+                        .single();
+
+                    if (orderError) throw orderError;
+                    orderData = directOrder;
+                }
 
                 // 2. Fetch Logs Separately (to avoid join issues)
                 const { data: logsData, error: logsError } = await supabase

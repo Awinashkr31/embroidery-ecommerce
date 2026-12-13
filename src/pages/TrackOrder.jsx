@@ -24,17 +24,24 @@ const TrackOrder = () => {
             let waybill = trackingInput.trim();
             let courierName = 'Delhivery'; // Default assumption unless we find it in DB
 
-            // 1. Check if input is an Order ID in Supabase
-            // Our Order IDs are usually UUIDs or start with something specific. Let's just query to see if it matches.
-            const { data: orderData, error: orderError } = await supabase
-                .from('orders')
-                .select('waybill_id, courier_name')
-                .eq('id', trackingInput.trim())
-                .maybeSingle();
+            // 1. Check if input is an Order ID in Supabase (try scoped RPC first for public tracking)
+            const { data: rpcOrder, error: rpcErr } = await supabase
+                .rpc('get_order_public', { p_order_id: trackingInput.trim() });
 
-            if (!orderError && orderData && orderData.waybill_id) {
-                waybill = orderData.waybill_id;
-                courierName = orderData.courier_name || 'Delhivery';
+            if (!rpcErr && rpcOrder && rpcOrder.waybill_id) {
+                waybill = rpcOrder.waybill_id;
+                courierName = rpcOrder.courier_name || 'Delhivery';
+            } else {
+                const { data: orderData, error: orderError } = await supabase
+                    .from('orders')
+                    .select('waybill_id, courier_name')
+                    .eq('id', trackingInput.trim())
+                    .maybeSingle();
+
+                if (!orderError && orderData && orderData.waybill_id) {
+                    waybill = orderData.waybill_id;
+                    courierName = orderData.courier_name || 'Delhivery';
+                }
             }
 
             // 2. Fetch tracking details

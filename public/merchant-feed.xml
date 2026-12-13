@@ -244,19 +244,6 @@ Whether you&apos;re looking for a thoughtful gift or a unique piece of handmade 
             <g:identifier_exists>no</g:identifier_exists>
         </item>
         <item>
-            <g:id>baa8e02e-b1a3-4b18-8006-f37ff660d575</g:id>
-            <g:title>Crochet Bunny Heart Keychain</g:title>
-            <g:description>a cute handmade touch to your keys, handbag, backpack, or purse with this adorable crochet bunny heart keychain. Carefully handcrafted with soft cream-colored yarn, floppy bunny ears, a sweet pink nose, and a pink heart held at the front. The lightweight design makes it a charming everyday accessory and a thoughtful handmade gift.</g:description>
-            <g:link>https://www.crochetwali.in/product/crochet-bunny-heart-keychain-baa8e02e-b1a3-4b18-8006-f37ff660d575</g:link>
-            <g:image_link>https://yqtrlqkmitgnaehbawdm.supabase.co/storage/v1/object/public/images/products/1788855668309-vfyexp.webp</g:image_link>
-            <g:condition>new</g:condition>
-            <g:availability>in_stock</g:availability>
-            <g:price>149 INR</g:price>
-            <g:brand>Crochet Wali</g:brand>
-            <g:google_product_category>Apparel &amp; Accessories &gt; Handbag &amp; Wallet Accessories &gt; Keychains</g:google_product_category>
-            <g:identifier_exists>no</g:identifier_exists>
-        </item>
-        <item>
             <g:id>bb664585-423f-41a5-ac58-44af04e2c526</g:id>
             <g:title>Flower Hair Rubber Band</g:title>
             <g:description>Elevate your child&apos;s style with our enchanting Flower hair rubber band, delicately hand-embroidered with intricate floral patterns. Made from high-quality materials, this charming accessory is both functional and fashionable. Perfect for everyday wear or special occasions, our Flower hair rubber band adds a touch of whimsy and elegance to any outfit.</g:description>
@@ -619,6 +606,19 @@ Upgrade your ethnic outfit with these eco-friendly, reusable, and stylish floral
             <g:price>749 INR</g:price>
             <g:brand>Crochet Wali</g:brand>
             <g:google_product_category>Apparel &amp; Accessories &gt; Clothing Accessories &gt; Hair Accessories &gt; Hair Pins, Claw Clips &amp; Clips</g:google_product_category>
+            <g:identifier_exists>no</g:identifier_exists>
+        </item>
+        <item>
+            <g:id>baa8e02e-b1a3-4b18-8006-f37ff660d575</g:id>
+            <g:title>Crochet Bunny Heart Keychain</g:title>
+            <g:description>a cute handmade touch to your keys, handbag, backpack, or purse with this adorable crochet bunny heart keychain. Carefully handcrafted with soft cream-colored yarn, floppy bunny ears, a sweet pink nose, and a pink heart held at the front. The lightweight design makes it a charming everyday accessory and a thoughtful handmade gift.</g:description>
+            <g:link>https://www.crochetwali.in/product/crochet-bunny-heart-keychain-baa8e02e-b1a3-4b18-8006-f37ff660d575</g:link>
+            <g:image_link>https://yqtrlqkmitgnaehbawdm.supabase.co/storage/v1/object/public/images/products/1788855668309-vfyexp.webp</g:image_link>
+            <g:condition>new</g:condition>
+            <g:availability>in_stock</g:availability>
+            <g:price>249 INR</g:price>
+            <g:brand>Crochet Wali</g:brand>
+            <g:google_product_category>Apparel &amp; Accessories &gt; Handbag &amp; Wallet Accessories &gt; Keychains</g:google_product_category>
             <g:identifier_exists>no</g:identifier_exists>
         </item>
     </channel>

@@ -26,10 +26,19 @@ const OrderSuccess = () => {
 
         const fetchOrder = async () => {
             try {
-                // Fetch full details if we just have ID
+                // Prefer scoped RPC (works for Guest & Firebase users without weakening RLS)
+                const { data: rpcData, error: rpcError } = await supabase
+                    .rpc('get_order_public', { p_order_id: String(orderId) });
+
+                if (!rpcError && rpcData) {
+                    setOrder(rpcData);
+                    return;
+                }
+
+                // Fallback to direct select
                 const { data, error } = await supabase
                     .from('orders')
-                    .select('*, items, shipping_address') // Select JSON columns directly
+                    .select('*, items, shipping_address')
                     .eq('id', orderId)
                     .single();
 

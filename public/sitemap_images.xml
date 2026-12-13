@@ -308,17 +308,6 @@
     </image:image>
   </url>
   <url>
-    <loc>https://www.crochetwali.in/product/crochet-bunny-heart-keychain-baa8e02e-b1a3-4b18-8006-f37ff660d575</loc>
-    <image:image>
-      <image:loc>https://yqtrlqkmitgnaehbawdm.supabase.co/storage/v1/object/public/images/products/1788855668309-vfyexp.webp</image:loc>
-      <image:title>Crochet Bunny Heart Keychain</image:title>
-    </image:image>
-    <image:image>
-      <image:loc>https://yqtrlqkmitgnaehbawdm.supabase.co/storage/v1/object/public/images/products/1788855678321-k9dxp.webp</image:loc>
-      <image:title>Crochet Bunny Heart Keychain</image:title>
-    </image:image>
-  </url>
-  <url>
     <loc>https://www.crochetwali.in/product/flower-hair-rubber-band-bb664585-423f-41a5-ac58-44af04e2c526</loc>
     <image:image>
       <image:loc>https://yqtrlqkmitgnaehbawdm.supabase.co/storage/v1/object/public/images/products/1778601002161-98a76.webp</image:loc>
@@ -757,6 +746,17 @@
     <image:image>
       <image:loc>https://yqtrlqkmitgnaehbawdm.supabase.co/storage/v1/object/public/images/products/1778596112239-rwd2r3.webp</image:loc>
       <image:title>Crochet Wrist Gajra Bracelet (Pair)</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.crochetwali.in/product/crochet-bunny-heart-keychain-baa8e02e-b1a3-4b18-8006-f37ff660d575</loc>
+    <image:image>
+      <image:loc>https://yqtrlqkmitgnaehbawdm.supabase.co/storage/v1/object/public/images/products/1788855668309-vfyexp.webp</image:loc>
+      <image:title>Crochet Bunny Heart Keychain</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://yqtrlqkmitgnaehbawdm.supabase.co/storage/v1/object/public/images/products/1788855678321-k9dxp.webp</image:loc>
+      <image:title>Crochet Bunny Heart Keychain</image:title>
     </image:image>
   </url>
 </urlset>

@@ -324,11 +324,25 @@ const Checkout = () => {
                     throw new Error('Razorpay SDK failed to load. Please check your internet connection.');
                 }
 
-                // 2. Create Order via Vercel Serverless Function
+                // 2. Create Order via Vercel Serverless Function (include customer & item metadata in notes for recovery)
+                const itemsSummary = cart
+                    .map(i => `${i.name}${i.selectedColor ? ` (${i.selectedColor})` : ''} x${i.quantity}`)
+                    .join(', ')
+                    .slice(0, 250);
                 const createOrderRes = await fetch('/api/create-order', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ amount: Math.max(100, Math.round(finalTotal * 100)), currency: 'INR' })
+                    body: JSON.stringify({
+                        amount: Math.max(100, Math.round(finalTotal * 100)),
+                        currency: 'INR',
+                        notes: {
+                            customer_name: `${submissionData.firstName || ''} ${submissionData.lastName || ''}`.trim(),
+                            customer_email: submissionData.email,
+                            customer_phone: submissionData.phone,
+                            address: `${submissionData.address || ''}, ${submissionData.city || ''}, ${submissionData.state || ''} - ${submissionData.zipCode || ''}`.slice(0, 250),
+                            items: itemsSummary
+                        }
+                    })
                 });
                 
                 if (!createOrderRes.ok) {
@@ -371,15 +385,21 @@ const Checkout = () => {
                             }
 
                             // 5. Place Order in Database
-                            const orderResult = await placeOrder({
-                                ...submissionData,
-                                userId: (currentUser?.uid || currentUser?.id || null)
-                            }, {
-                                status: 'paid',
-                                paymentId: response.razorpay_payment_id
-                            });
+                            try {
+                                const orderResult = await placeOrder({
+                                    ...submissionData,
+                                    userId: (currentUser?.uid || currentUser?.id || null)
+                                }, {
+                                    status: 'paid',
+                                    paymentId: response.razorpay_payment_id
+                                });
 
-                            navigate('/order-success', { state: { orderId: orderResult } });
+                                navigate('/order-success', { state: { orderId: orderResult } });
+                            } catch (orderErr) {
+                                console.error('Order save failed after payment verification:', orderErr);
+                                addToast(`Payment received (ID: ${response.razorpay_payment_id})! Please share this Payment ID on WhatsApp/Support so we confirm your order immediately.`, 'error');
+                                setIsSubmitting(false);
+                            }
                         } catch (err) {
                             console.error('Payment verification error:', err);
                             addToast('Payment verification failed. Please contact support if amount was deducted.', 'error');

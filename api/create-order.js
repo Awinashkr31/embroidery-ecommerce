@@ -15,10 +15,10 @@ export default async function handler(req, res) {
             });
         }
 
-        const { amount, currency = 'INR', receipt = `receipt_${Date.now()}` } = req.body;
+        const { amount, currency = 'INR', receipt = `receipt_${Date.now()}`, notes } = req.body;
 
         if (!amount || amount < 100) {
-            return res.status(400).json({ error: 'Amount must be at least 100 paise (â‚¹1)' });
+            return res.status(400).json({ error: 'Amount must be at least 100 paise (₹1)' });
         }
 
         const razorpay = new Razorpay({
@@ -26,10 +26,21 @@ export default async function handler(req, res) {
             key_secret: keySecret,
         });
 
+        // Razorpay allows up to 15 note fields, each string max 256 chars
+        const sanitizedNotes = {};
+        if (notes && typeof notes === 'object' && !Array.isArray(notes)) {
+            Object.entries(notes).slice(0, 15).forEach(([k, v]) => {
+                if (v !== undefined && v !== null) {
+                    sanitizedNotes[String(k).slice(0, 64)] = String(v).slice(0, 256);
+                }
+            });
+        }
+
         const options = {
             amount: amount, // amount in the smallest currency unit (paise)
             currency: currency,
             receipt: receipt,
+            ...(Object.keys(sanitizedNotes).length > 0 ? { notes: sanitizedNotes } : {})
         };
 
         const order = await razorpay.orders.create(options);
