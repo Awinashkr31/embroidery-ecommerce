@@ -48,6 +48,27 @@ export async function logCrash({
     }
 }
 
+const IGNORED_NOISE_PATTERNS = [
+    "reading 'removeChild'",
+    "reading 'parentNode'",
+    "Minified React error #520",
+    "installations/app-offline",
+    "Application offline",
+    "Object Not Found Matching Id:",
+    "ResizeObserver loop"
+];
+
+function isBenignBrowserNoise(msg) {
+    if (!msg) return false;
+    if (IGNORED_NOISE_PATTERNS.some(pattern => msg.includes(pattern))) {
+        return true;
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false && msg.includes('FirebaseError')) {
+        return true;
+    }
+    return false;
+}
+
 /**
  * Setup global error listeners to catch:
  * 1. Unhandled JS errors (syntax errors, runtime errors)
@@ -58,11 +79,7 @@ export async function logCrash({
 export function setupGlobalErrorHandlers() {
     // Catch unhandled JavaScript errors
     window.addEventListener('error', (event) => {
-        if (event.message && (
-            event.message.includes("reading 'removeChild'") || 
-            event.message.includes("reading 'parentNode'") ||
-            event.message.includes("Minified React error #520")
-        )) {
+        if (isBenignBrowserNoise(event.message)) {
             return;
         }
         logCrash({
@@ -82,12 +99,7 @@ export function setupGlobalErrorHandlers() {
     window.addEventListener('unhandledrejection', (event) => {
         const error = event.reason;
         const msg = error?.message || error?.toString() || 'Unhandled Promise Rejection';
-        // Ignore benign offline / telemetry SDK noise (e.g., Firebase Installations offline on PWA/mobile)
-        if (
-            msg.includes('installations/app-offline') ||
-            msg.includes('Application offline') ||
-            (typeof navigator !== 'undefined' && navigator.onLine === false && msg.includes('FirebaseError'))
-        ) {
+        if (isBenignBrowserNoise(msg)) {
             return;
         }
         logCrash({
