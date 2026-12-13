@@ -17,24 +17,39 @@ const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
-// Initialize Firebase Analytics (conditionally to prevent SSR/extension issues)
+// Initialize Firebase Analytics (conditionally to prevent SSR/extension/offline issues)
 export let analytics = null;
-isSupported().then((supported) => {
-  if (supported) {
+isSupported()
+  .then((supported) => {
+    if (!supported || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
     // Defer initialization to prevent blocking main thread (fixes TBT/LCP issues)
-    const initAnalytics = () => { analytics = getAnalytics(app); };
+    const initAnalytics = () => {
+      try {
+        if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+          analytics = getAnalytics(app);
+        }
+      } catch {
+        // Ignore analytics init failures when offline or blocked by adblockers
+      }
+    };
     if (window.requestIdleCallback) {
       window.requestIdleCallback(initAnalytics);
     } else {
       setTimeout(initAnalytics, 5000);
     }
-  }
-});
+  })
+  .catch(() => {});
 
 // Initialize Firebase Messaging conditionally
 export let messaging = null;
-isMessagingSupported().then((supported) => {
-  if (supported) {
-    messaging = getMessaging(app);
-  }
-});
+isMessagingSupported()
+  .then((supported) => {
+    if (supported) {
+      try {
+        messaging = getMessaging(app);
+      } catch {
+        // Ignore messaging init failures
+      }
+    }
+  })
+  .catch(() => {});

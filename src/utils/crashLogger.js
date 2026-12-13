@@ -81,8 +81,17 @@ export function setupGlobalErrorHandlers() {
     // Catch unhandled promise rejections (failed fetch, async errors)
     window.addEventListener('unhandledrejection', (event) => {
         const error = event.reason;
+        const msg = error?.message || error?.toString() || 'Unhandled Promise Rejection';
+        // Ignore benign offline / telemetry SDK noise (e.g., Firebase Installations offline on PWA/mobile)
+        if (
+            msg.includes('installations/app-offline') ||
+            msg.includes('Application offline') ||
+            (typeof navigator !== 'undefined' && navigator.onLine === false && msg.includes('FirebaseError'))
+        ) {
+            return;
+        }
         logCrash({
-            errorMessage: error?.message || error?.toString() || 'Unhandled Promise Rejection',
+            errorMessage: msg,
             errorStack: error?.stack || '',
             source: 'frontend',
             extraContext: {
